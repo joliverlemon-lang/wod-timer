@@ -17,7 +17,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;font-stretch:100%;overflow-x:clip}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .num{font-stretch:125%;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -45,7 +46,7 @@ h1{font-size:34px;line-height:1.05;margin:4px 0 14px;font-weight:800;font-stretc
 .step{display:flex;align-items:center;gap:4px}
 .step button{width:44px;height:44px;border-radius:50%;background:var(--well);font-size:22px;line-height:1;font-weight:500}
 .step button:active{transform:scale(.94)}
-.step input{width:62px;height:44px;text-align:center;font:700 22px/1 Archivo,sans-serif;font-stretch:118%;font-variant-numeric:tabular-nums;border:0;background:none;color:var(--ink);-moz-appearance:textfield}
+.step input{width:76px;height:44px;text-align:center;font:700 22px/1 Archivo,sans-serif;font-stretch:118%;font-variant-numeric:tabular-nums;border:0;background:none;color:var(--ink);-moz-appearance:textfield}
 .step input::-webkit-inner-spin-button{display:none}
 .dock{position:fixed;left:0;right:0;bottom:0;padding:12px 18px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%)}
 .go{display:block;width:100%;max-width:444px;margin:0 auto;min-height:60px;border-radius:30px;background:var(--ink);color:var(--bg);font-size:19px;font-weight:700;font-stretch:112%}
@@ -73,7 +74,7 @@ h1{font-size:34px;line-height:1.05;margin:4px 0 14px;font-weight:800;font-stretc
 </div>
 
 <div class="group" data-m="emom">
-<div class="row"><label for="emI">Every<small>Seconds</small></label><div class="step"><button data-f="emI" data-d="-15" aria-label="Shorter interval">−</button><input id="emI" type="number" inputmode="numeric" min="10" max="600" value="60"><button data-f="emI" data-d="15" aria-label="Longer interval">+</button></div></div>
+<div class="row"><label for="emI">Every<small>e.g. 1:30, or 2 for 2 minutes</small></label><div class="step"><button data-f="emI" data-d="-15" aria-label="Shorter interval">−</button><input id="emI" type="text" inputmode="decimal" autocomplete="off" data-time="1" min="10" max="600" value="1:00"><button data-f="emI" data-d="15" aria-label="Longer interval">+</button></div></div>
 <div class="row"><label for="emR">Rounds</label><div class="step"><button data-f="emR" data-d="-1" aria-label="Fewer rounds">−</button><input id="emR" type="number" inputmode="numeric" min="1" max="99" value="10"><button data-f="emR" data-d="1" aria-label="More rounds">+</button></div></div>
 </div>
 
@@ -119,12 +120,15 @@ const $=i=>document.getElementById(i),LEAD=10,KEY='wodtimer-v1';
 const ids=['amM','amS','ftM','emI','emR','tbR','tbW','tbX'];
 const names={amrap:'AMRAP',fortime:'For time',emom:'EMOM',tabata:'Tabata'};
 let mode='amrap';
-const num=i=>{const e=$(i);let v=parseInt(e.value,10);if(isNaN(v))v=0;return Math.max(+e.min,Math.min(+e.max,v))};
+const clamp=(e,v)=>Math.max(+e.min,Math.min(+e.max,v));
+const parse=e=>{const t=String(e.value).trim();let v;if(e.dataset.time&&/[:.,]/.test(t)){const[m,x]=t.split(/[:.,]/);v=(parseInt(m,10)||0)*60+(parseInt((x||'0').padEnd(2,'0').slice(0,2),10)||0)}else{v=parseInt(t,10);if(e.dataset.time&&v>0&&v<=10)v*=60}return isNaN(v)?0:v};
+const num=i=>clamp($(i),parse($(i)));
+const show=(i,v)=>{const e=$(i);v=clamp(e,v);e.value=e.dataset.time?fmt(v):v};
 const fmt=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
 const setT=(el,t)=>{el.textContent=t;el.style.fontSize=String(t).length>5?'17cqw':''};
 const ring=(el,p)=>el.setAttribute('stroke-dasharray',(Math.max(0,Math.min(1,p))*100).toFixed(2)+' 100');
 
-try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');if(d.mode)mode=d.mode;ids.forEach(i=>{if(d[i]!=null)$(i).value=d[i]})}catch(e){}
+try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');if(d.mode)mode=d.mode;ids.forEach(i=>{if(d[i]!=null)show(i,+d[i])})}catch(e){}
 const save=()=>{try{const d={mode};ids.forEach(i=>d[i]=num(i));localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
 
 function plan(){
@@ -144,9 +148,18 @@ function preview(){
   save();
 }
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;preview()}));
-document.querySelectorAll('.step button').forEach(b=>b.addEventListener('click',()=>{const e=$(b.dataset.f);e.value=Math.max(+e.min,Math.min(+e.max,num(b.dataset.f)+ +b.dataset.d));preview()}));
+function bump(b){const f=b.dataset.f,d=+b.dataset.d;
+  if(f==='amS'||f==='amM'){const a=f==='amM'?60:Math.abs(d),c=num('amM')*60+num('amS'),t=Math.max(0,Math.min(7200,d>0?Math.floor(c/a)*a+a:Math.ceil(c/a)*a-a));show('amM',Math.floor(t/60));show('amS',t%60)}
+  else{const v=num(f),a=Math.abs(d);show(f,d>0?Math.floor(v/a)*a+a:Math.ceil(v/a)*a-a)}preview()}
+document.querySelectorAll('.step button').forEach(b=>{let t1,t2;
+  const stop=()=>{clearTimeout(t1);clearInterval(t2)};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();bump(b);stop();t1=setTimeout(()=>{t2=setInterval(()=>bump(b),90)},400)});
+  ['pointerup','pointerleave','pointercancel'].forEach(x=>b.addEventListener(x,stop));
+  b.addEventListener('click',e=>{if(e.detail===0)bump(b)});
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+});
 ids.forEach(i=>$(i).addEventListener('input',preview));
-ids.forEach(i=>$(i).addEventListener('change',()=>{$(i).value=num(i);preview()}));
+ids.forEach(i=>{$(i).addEventListener('change',()=>{show(i,num(i));preview()});$(i).addEventListener('focus',()=>$(i).select())});
 
 const canSpeak='speechSynthesis' in window;
 function say(t){if(!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.1;u.lang='en-GB';speechSynthesis.speak(u)}catch(e){}}
