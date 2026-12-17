@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WOD timer</title>
+<meta name="theme-color" content="#121417">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Timer">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f2f3f5,#0e1013);--card:light-dark(#fff,#1a1d22);--ink:light-dark(#15171c,#f1f2f4);--mute:light-dark(#6b7078,#8d929b);--line:light-dark(#e4e6ea,#2a2e35);--well:light-dark(#e9ebee,#24282e);--work:#ffb547;--rest:#4fd1c5;--ready:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;font-stretch:100%;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.num{font-stretch:125%;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:480px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom))}
+h1{font-size:34px;line-height:1.05;margin:4px 0 18px;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--well);border-radius:12px;padding:3px}
+.seg button{min-height:44px;border-radius:9px;font-size:15px;font-weight:600;color:var(--mute);transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.dial{position:relative;width:min(72vw,270px);aspect-ratio:1;margin:26px auto 10px}
+.dial svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.dial .tr{stroke:var(--well)}.dial .pr{stroke:var(--work)}
+.dial div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+#pvTime{font-size:clamp(52px,17vw,68px);line-height:1}
+#pvMode{color:var(--mute);font-size:15px;margin-top:6px}
+#pvText{text-align:center;color:var(--mute);margin:0 0 22px;font-size:15px}
+.group{background:var(--card);border-radius:16px;display:none}
+.group.on{display:block}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;min-height:68px}
+.row+.row{border-top:1px solid var(--line)}
+.row label{font-weight:600;font-size:16px}.row small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:44px;height:44px;border-radius:50%;background:var(--well);font-size:22px;line-height:1;font-weight:500}
+.step button:active{transform:scale(.94)}
+.step input{width:62px;height:44px;text-align:center;font:700 22px/1 Archivo,sans-serif;font-stretch:118%;font-variant-numeric:tabular-nums;border:0;background:none;color:var(--ink);-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{display:none}
+.note{color:var(--mute);font-size:13px;text-align:center;margin:18px 8px 0}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%)}
+.go{display:block;width:100%;max-width:444px;margin:0 auto;min-height:60px;border-radius:30px;background:var(--ink);color:var(--bg);font-size:19px;font-weight:700;font-stretch:112%}
+.go:active{transform:scale(.98)}
+</style>
+<main>
+<h1>Timer</h1>
+<div class="seg" role="group" aria-label="Workout type">
+<button data-m="amrap">AMRAP</button><button data-m="fortime">For time</button><button data-m="emom">EMOM</button><button data-m="tabata">Tabata</button>
+</div>
+
+<div class="dial" aria-hidden="true">
+<svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46" fill="none" stroke-width="3"/><circle class="pr" id="pvRing" cx="50" cy="50" r="46" fill="none" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100"/></svg>
+<div><span class="num" id="pvTime"></span><span id="pvMode"></span></div>
+</div>
+<p id="pvText"></p>
+
+<div class="group" data-m="amrap">
+<div class="row"><label for="amM">Minutes</label><div class="step"><button data-f="amM" data-d="-1" aria-label="Fewer minutes">−</button><input id="amM" type="number" inputmode="numeric" min="0" max="120" value="12"><button data-f="amM" data-d="1" aria-label="More minutes">+</button></div></div>
+<div class="row"><label for="amS">Seconds</label><div class="step"><button data-f="amS" data-d="-15" aria-label="Fewer seconds">−</button><input id="amS" type="number" inputmode="numeric" min="0" max="59" value="0"><button data-f="amS" data-d="15" aria-label="More seconds">+</button></div></div>
+</div>
+
+<div class="group" data-m="fortime">
+<div class="row"><label for="ftM">Time cap<small>Minutes, 0 for no cap</small></label><div class="step"><button data-f="ftM" data-d="-1" aria-label="Lower cap">−</button><input id="ftM" type="number" inputmode="numeric" min="0" max="120" value="20"><button data-f="ftM" data-d="1" aria-label="Raise cap">+</button></div></div>
+</div>
+
+<div class="group" data-m="emom">
+<div class="row"><label for="emI">Every<small>Seconds</small></label><div class="step"><button data-f="emI" data-d="-15" aria-label="Shorter interval">−</button><input id="emI" type="number" inputmode="numeric" min="10" max="600" value="60"><button data-f="emI" data-d="15" aria-label="Longer interval">+</button></div></div>
+<div class="row"><label for="emR">Rounds</label><div class="step"><button data-f="emR" data-d="-1" aria-label="Fewer rounds">−</button><input id="emR" type="number" inputmode="numeric" min="1" max="99" value="10"><button data-f="emR" data-d="1" aria-label="More rounds">+</button></div></div>
+</div>
+
+<div class="group" data-m="tabata">
+<div class="row"><label for="tbR">Rounds</label><div class="step"><button data-f="tbR" data-d="-1" aria-label="Fewer rounds">−</button><input id="tbR" type="number" inputmode="numeric" min="1" max="99" value="8"><button data-f="tbR" data-d="1" aria-label="More rounds">+</button></div></div>
+<div class="row"><label for="tbW">Work<small>Seconds</small></label><div class="step"><button data-f="tbW" data-d="-5" aria-label="Less work">−</button><input id="tbW" type="number" inputmode="numeric" min="5" max="600" value="20"><button data-f="tbW" data-d="5" aria-label="More work">+</button></div></div>
+<div class="row"><label for="tbX">Rest<small>Seconds</small></label><div class="step"><button data-f="tbX" data-d="-5" aria-label="Less rest">−</button><input id="tbX" type="number" inputmode="numeric" min="0" max="600" value="10"><button data-f="tbX" data-d="5" aria-label="More rest">+</button></div></div>
+</div>
+
+<p class="note">10-second countdown before every start. Turn your volume up for voice callouts.</p>
+</main>
+<div class="dock"><button class="go" id="start">Start</button></div>
+
+<style>
+#run{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:calc(24px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));background:#121417;color:#f3f4f6;--c:var(--ready);transition:background .4s}
+#run.on{display:flex}
+#run.work{--c:var(--work);background:#1a1712}#run.rest{--c:var(--rest);background:#0f1918}#run.done{--c:#f3f4f6;background:#121417}
+#top{width:100%;max-width:520px;display:flex;justify-content:space-between;color:#9aa0a8;font-size:15px}
+#ring{position:relative;width:min(86vw,62vh,460px);aspect-ratio:1;margin:auto}
+#ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+#ring .tr{stroke:rgba(255,255,255,.08)}#ring .pr{stroke:var(--c);transition:stroke .4s}
+#ring>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+#phase{color:var(--c);font-size:clamp(18px,5vw,24px);font-weight:700;font-stretch:112%;transition:color .4s}
+#clock{font-size:clamp(76px,24vw,150px);line-height:1;margin:4px 0}
+#sub{color:#9aa0a8;font-size:17px;min-height:24px}
+.ctl{display:flex;gap:14px;justify-content:center;width:100%;max-width:520px}
+.ctl button{flex:1;min-height:58px;border-radius:29px;background:rgba(255,255,255,.1);font-size:17px;font-weight:600}
+.ctl #pause{background:#f3f4f6;color:#121417}
+#warn{font-size:13px;color:#9aa0a8;text-align:center;margin-top:12px;min-height:18px}
+</style>
+<div id="run" aria-live="polite">
+<div id="top"><span id="label"></span><span id="elapsed"></span></div>
+<div id="ring">
+<svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="47" fill="none" stroke-width="2.4"/><circle class="pr" id="ringP" cx="50" cy="50" r="47" fill="none" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg>
+<div><span id="phase"></span><span class="num" id="clock">0:00</span><span id="sub"></span></div>
+</div>
+<div class="ctl"><button id="stop">Exit</button><button id="finish">Done</button><button id="pause">Pause</button></div>
+<div id="warn"></div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i),LEAD=10,KEY='wodtimer-v1';
+const ids=['amM','amS','ftM','emI','emR','tbR','tbW','tbX'];
+const names={amrap:'AMRAP',fortime:'For time',emom:'EMOM',tabata:'Tabata'};
+let mode='amrap';
+const num=i=>{const e=$(i);let v=parseInt(e.value,10);if(isNaN(v))v=0;return Math.max(+e.min,Math.min(+e.max,v))};
+const fmt=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
+const ring=(el,p)=>el.setAttribute('stroke-dasharray',(Math.max(0,Math.min(1,p))*100).toFixed(2)+' 100');
+
+try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');if(d.mode)mode=d.mode;ids.forEach(i=>{if(d[i]!=null)$(i).value=d[i]})}catch(e){}
+const save=()=>{try{const d={mode};ids.forEach(i=>d[i]=num(i));localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
+
+function plan(){
+  if(mode==='amrap'){const d=num('amM')*60+num('amS');return{segs:[{k:'work',d:Math.max(d,10)}],label:'AMRAP'}}
+  if(mode==='fortime'){const c=num('ftM')*60;return{segs:[{k:'work',d:c||Infinity,up:1}],label:'For time',cap:c}}
+  if(mode==='emom'){const I=num('emI'),R=num('emR'),s=[];for(let r=1;r<=R;r++)s.push({k:'work',d:I,r,n:R});return{segs:s,label:'EMOM'}}
+  const R=num('tbR'),W=num('tbW'),X=num('tbX'),s=[];for(let r=1;r<=R;r++){s.push({k:'work',d:W,r,n:R});if(r<R&&X>0)s.push({k:'rest',d:X,r,n:R})}return{segs:s,label:'Tabata'};
+}
+function preview(){
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+  document.querySelectorAll('.group').forEach(f=>f.classList.toggle('on',f.dataset.m===mode));
+  const p=plan(),tot=p.segs.reduce((a,s)=>a+s.d,0);
+  $('pvTime').textContent=isFinite(tot)?fmt(tot):'0:00';
+  $('pvMode').textContent=isFinite(tot)?'total':'counting up';
+  $('pvText').textContent=mode==='amrap'?'As many rounds as possible':mode==='fortime'?(p.cap?'Counts up, capped at '+fmt(p.cap):'Counts up with no cap'):mode==='emom'?'Every '+fmt(num('emI'))+' for '+num('emR')+' rounds':num('tbR')+' rounds of '+num('tbW')+'s work and '+num('tbX')+'s rest';
+  ring($('pvRing'),1);
+  save();
+}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;preview()}));
+document.querySelectorAll('.step button').forEach(b=>b.addEventListener('click',()=>{const e=$(b.dataset.f);e.value=Math.max(+e.min,Math.min(+e.max,num(b.dataset.f)+ +b.dataset.d));preview()}));
+ids.forEach(i=>$(i).addEventListener('input',preview));
+ids.forEach(i=>$(i).addEventListener('change',()=>{$(i).value=num(i);preview()}));
+
+const canSpeak='speechSynthesis' in window;
+function say(t){if(!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.1;u.lang='en-GB';speechSynthesis.speak(u)}catch(e){}}
+
+let lock=null,wantLock=false;
+async function getLock(){if(!wantLock)return;try{lock=await navigator.wakeLock.request('screen')}catch(e){$('warn').textContent='Your screen may lock. Set auto-lock to Never while you train.'}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wantLock)getLock()});
+function dropLock(){wantLock=false;try{lock&&lock.release()}catch(e){}lock=null}
+
+let P,starts,t0,pausedAt=0,pausedTot=0,timer=null,spoken,idx=-1,finished=false,total;
+function start(){
+  P=plan();starts=[];let a=0;P.segs.forEach(s=>{starts.push(a);a+=s.d});total=a;
+  spoken=new Set();idx=-1;finished=false;pausedAt=0;pausedTot=0;
+  say('Starting in ten seconds');
+  t0=performance.now();
+  $('run').className='on';$('pause').textContent='Pause';$('pause').style.display='';$('finish').style.display=P.segs[0].up?'':'none';
+  $('label').textContent=P.label;$('elapsed').textContent='';$('warn').textContent=canSpeak?'':'Voice callouts are not supported in this browser.';
+  wantLock=true;getLock();
+  clearInterval(timer);timer=setInterval(tick,100);tick();
+}
+const once=(k,f)=>{if(!spoken.has(k)){spoken.add(k);f()}};
+const words=['one','two','three'];
+function tick(){
+  if(pausedAt||finished)return;
+  const el=(performance.now()-t0-pausedTot)/1000;
+  if(el<LEAD){
+    const rem=LEAD-el;
+    $('phase').textContent='Get ready';$('clock').textContent=Math.ceil(rem);$('sub').textContent='';ring($('ringP'),rem/LEAD);
+    [3,2,1].forEach(n=>{if(rem<=n)once('L'+n,()=>say(words[n-1]))});
+    return;
+  }
+  const t=el-LEAD;
+  if(t>=total)return end();
+  let i=idx<0?0:idx;while(i<P.segs.length-1&&t>=starts[i+1])i++;
+  const s=P.segs[i],into=t-starts[i],rem=s.d-into;
+  if(i!==idx){idx=i;$('run').className='on '+s.k;once('S'+i,()=>say(startWord(s,i)))}
+  $('phase').textContent=s.k==='rest'?'Rest':mode==='tabata'?'Work':s.up?'Go':s.r?'Round '+s.r:'Go';
+  $('clock').textContent=s.up?fmt(Math.floor(into)):fmt(Math.ceil(rem));
+  $('sub').textContent=s.r?(mode==='tabata'?'Round '+s.r+' of '+s.n:'of '+s.n):(s.up&&P.cap?'Cap '+fmt(P.cap):'');
+  $('elapsed').textContent=isFinite(total)?fmt(Math.floor(t))+' / '+fmt(total):'';
+  ring($('ringP'),isFinite(s.d)?(s.up?into/s.d:rem/s.d):(into%60)/60);
+  if(isFinite(s.d)){
+    if(s.d>=180&&rem<=60)once('M'+i,()=>say('One minute left'));
+    if(s.d>=120&&into>=s.d/2&&rem>60)once('H'+i,()=>say('Halfway'));
+    if(s.d>=30&&rem<=10&&rem>3)once('T'+i,()=>say('Ten seconds'));
+    if(s.d>=6)[3,2,1].forEach(n=>{if(rem<=n)once('C'+i+n,()=>say(words[n-1]))});
+  }else{
+    const m=Math.floor(into/60);if(m>0)once('U'+m,()=>say(m===1?'One minute':m+' minutes'));
+  }
+}
+function startWord(s,i){
+  if(s.k==='rest')return'Rest';
+  if(i===0)return mode==='tabata'?'Go. Work':'Go';
+  if(s.r&&s.r===s.n)return'Last round';
+  return mode==='tabata'?'Work':'Round '+s.r;
+}
+const fmtSpoken=s=>{s=Math.round(s);const m=Math.floor(s/60),x=s%60;return(m?m+(m===1?' minute ':' minutes '):'')+(x?x+' seconds':'')};
+function end(final){
+  finished=true;clearInterval(timer);
+  const t=final!=null?final:total;
+  $('run').className='on done';$('phase').textContent=P.segs[0].up?'Your time':'Time';
+  $('clock').textContent=fmt(t);$('sub').textContent=P.label+' complete';$('elapsed').textContent='';ring($('ringP'),1);
+  $('pause').style.display='none';$('finish').style.display='none';
+  say(P.segs[0].up&&final!=null?'Done. '+fmtSpoken(t):'Time');
+  dropLock();
+}
+$('start').addEventListener('click',()=>{if(canSpeak)try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}start()});
+$('pause').addEventListener('click',()=>{
+  if(finished)return;
+  if(pausedAt){pausedTot+=performance.now()-pausedAt;pausedAt=0;$('pause').textContent='Pause';say('Resume')}
+  else{pausedAt=performance.now();$('pause').textContent='Resume';if(canSpeak)speechSynthesis.cancel();$('phase').textContent='Paused'}
+});
+$('finish').addEventListener('click',()=>{const el=(performance.now()-t0-pausedTot)/1000-LEAD;if(el>0&&!pausedAt)end(el)});
+$('stop').addEventListener('click',()=>{clearInterval(timer);finished=true;if(canSpeak)speechSynthesis.cancel();dropLock();$('run').className=''});
+preview();
+}
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+</body>
+</html>
