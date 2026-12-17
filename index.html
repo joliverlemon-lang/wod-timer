@@ -30,11 +30,11 @@ h1{font-size:34px;line-height:1.05;margin:4px 0 14px;font-weight:800;font-stretc
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--well);border-radius:12px;padding:3px}
 .seg button{min-height:44px;border-radius:9px;font-size:15px;font-weight:600;color:var(--mute);transition:background .2s,color .2s}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.dial{position:relative;width:min(68vw,30dvh,260px);aspect-ratio:1;margin:20px auto 8px}
+.dial{position:relative;width:min(68vw,30dvh,260px);aspect-ratio:1;margin:20px auto 8px;container-type:inline-size}
 .dial svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .dial .tr{stroke:var(--well)}.dial .pr{stroke:var(--work)}
 .dial div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-#pvTime{font-size:clamp(52px,17vw,68px);line-height:1}
+#pvTime{font-size:22cqw;line-height:1}
 #pvMode{color:var(--mute);font-size:15px;margin-top:6px}
 #pvText{text-align:center;color:var(--mute);margin:0 0 16px;font-size:15px}
 .group{background:var(--card);border-radius:16px;display:none}
@@ -91,12 +91,12 @@ h1{font-size:34px;line-height:1.05;margin:4px 0 14px;font-weight:800;font-stretc
 #run.on{display:flex}
 #run.work{--c:var(--work);background:#1a1712}#run.rest{--c:var(--rest);background:#0f1918}#run.done{--c:#f3f4f6;background:#121417}
 #top{width:100%;max-width:520px;display:flex;justify-content:space-between;color:#9aa0a8;font-size:15px}
-#ring{position:relative;width:min(86vw,62vh,460px);aspect-ratio:1;margin:auto}
+#ring{position:relative;width:min(86vw,62vh,460px);aspect-ratio:1;margin:auto;container-type:inline-size}
 #ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
 #ring .tr{stroke:rgba(255,255,255,.08)}#ring .pr{stroke:var(--c);transition:stroke .4s}
 #ring>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-#phase{color:var(--c);font-size:clamp(18px,5vw,24px);font-weight:700;font-stretch:112%;transition:color .4s}
-#clock{font-size:clamp(76px,24vw,150px);line-height:1;margin:4px 0}
+#phase{color:var(--c);font-size:clamp(16px,5.5cqw,26px);font-weight:700;font-stretch:112%;transition:color .4s}
+#clock{font-size:22cqw;line-height:1;margin:4px 0}
 #sub{color:#9aa0a8;font-size:17px;min-height:24px}
 .ctl{display:flex;gap:14px;justify-content:center;width:100%;max-width:520px}
 .ctl button{flex:1;min-height:58px;border-radius:29px;background:rgba(255,255,255,.1);font-size:17px;font-weight:600}
@@ -121,6 +121,7 @@ const names={amrap:'AMRAP',fortime:'For time',emom:'EMOM',tabata:'Tabata'};
 let mode='amrap';
 const num=i=>{const e=$(i);let v=parseInt(e.value,10);if(isNaN(v))v=0;return Math.max(+e.min,Math.min(+e.max,v))};
 const fmt=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
+const setT=(el,t)=>{el.textContent=t;el.style.fontSize=String(t).length>5?'17cqw':''};
 const ring=(el,p)=>el.setAttribute('stroke-dasharray',(Math.max(0,Math.min(1,p))*100).toFixed(2)+' 100');
 
 try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');if(d.mode)mode=d.mode;ids.forEach(i=>{if(d[i]!=null)$(i).value=d[i]})}catch(e){}
@@ -136,7 +137,7 @@ function preview(){
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
   document.querySelectorAll('.group').forEach(f=>f.classList.toggle('on',f.dataset.m===mode));
   const p=plan(),tot=p.segs.reduce((a,s)=>a+s.d,0);
-  $('pvTime').textContent=isFinite(tot)?fmt(tot):'0:00';
+  setT($('pvTime'),isFinite(tot)?fmt(tot):'0:00');
   $('pvMode').textContent=isFinite(tot)?'total':'counting up';
   $('pvText').textContent=mode==='amrap'?'As many rounds as possible':mode==='fortime'?(p.cap?'Counts up, capped at '+fmt(p.cap):'Counts up with no cap'):mode==='emom'?'Every '+fmt(num('emI'))+' for '+num('emR')+' rounds':num('tbR')+' rounds of '+num('tbW')+'s work and '+num('tbX')+'s rest';
   ring($('pvRing'),1);
@@ -183,7 +184,7 @@ function tick(){
   const s=P.segs[i],into=t-starts[i],rem=s.d-into;
   if(i!==idx){idx=i;$('run').className='on '+s.k;once('S'+i,()=>say(startWord(s,i)))}
   $('phase').textContent=s.k==='rest'?'Rest':mode==='tabata'?'Work':s.up?'Go':s.r?'Round '+s.r:'Go';
-  $('clock').textContent=s.up?fmt(Math.floor(into)):fmt(Math.ceil(rem));
+  setT($('clock'),s.up?fmt(Math.floor(into)):fmt(Math.ceil(rem)));
   $('sub').textContent=s.r?(mode==='tabata'?'Round '+s.r+' of '+s.n:'of '+s.n):(s.up&&P.cap?'Cap '+fmt(P.cap):'');
   $('elapsed').textContent=isFinite(total)?fmt(Math.floor(t))+' / '+fmt(total):'';
   ring($('ringP'),isFinite(s.d)?(s.up?into/s.d:rem/s.d):(into%60)/60);
@@ -207,7 +208,7 @@ function end(final){
   finished=true;clearInterval(timer);
   const t=final!=null?final:total;
   $('run').className='on done';$('phase').textContent=P.segs[0].up?'Your time':'Time';
-  $('clock').textContent=fmt(t);$('sub').textContent=P.label+' complete';$('elapsed').textContent='';ring($('ringP'),1);
+  setT($('clock'),fmt(t));$('sub').textContent=P.label+' complete';$('elapsed').textContent='';ring($('ringP'),1);
   $('pause').style.display='none';$('finish').style.display='none';
   say(P.segs[0].up&&final!=null?'Done. '+fmtSpoken(t):'Time');
   dropLock();
