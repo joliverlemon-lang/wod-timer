@@ -25,21 +25,21 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 </head>
 <body>
 <style>
-main{max-width:480px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom))}
-h1{font-size:34px;line-height:1.05;margin:4px 0 18px;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
+main{max-width:480px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 18px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:34px;line-height:1.05;margin:4px 0 14px;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--well);border-radius:12px;padding:3px}
 .seg button{min-height:44px;border-radius:9px;font-size:15px;font-weight:600;color:var(--mute);transition:background .2s,color .2s}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.dial{position:relative;width:min(72vw,270px);aspect-ratio:1;margin:26px auto 10px}
+.dial{position:relative;width:min(68vw,30dvh,260px);aspect-ratio:1;margin:20px auto 8px}
 .dial svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .dial .tr{stroke:var(--well)}.dial .pr{stroke:var(--work)}
 .dial div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 #pvTime{font-size:clamp(52px,17vw,68px);line-height:1}
 #pvMode{color:var(--mute);font-size:15px;margin-top:6px}
-#pvText{text-align:center;color:var(--mute);margin:0 0 22px;font-size:15px}
+#pvText{text-align:center;color:var(--mute);margin:0 0 16px;font-size:15px}
 .group{background:var(--card);border-radius:16px;display:none}
 .group.on{display:block}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;min-height:68px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px 8px 18px;min-height:62px}
 .row+.row{border-top:1px solid var(--line)}
 .row label{font-weight:600;font-size:16px}.row small{display:block;color:var(--mute);font-weight:400;font-size:13px}
 .step{display:flex;align-items:center;gap:4px}
@@ -47,8 +47,7 @@ h1{font-size:34px;line-height:1.05;margin:4px 0 18px;font-weight:800;font-stretc
 .step button:active{transform:scale(.94)}
 .step input{width:62px;height:44px;text-align:center;font:700 22px/1 Archivo,sans-serif;font-stretch:118%;font-variant-numeric:tabular-nums;border:0;background:none;color:var(--ink);-moz-appearance:textfield}
 .step input::-webkit-inner-spin-button{display:none}
-.note{color:var(--mute);font-size:13px;text-align:center;margin:18px 8px 0}
-.dock{position:fixed;left:0;right:0;bottom:0;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%)}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 18px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%)}
 .go{display:block;width:100%;max-width:444px;margin:0 auto;min-height:60px;border-radius:30px;background:var(--ink);color:var(--bg);font-size:19px;font-weight:700;font-stretch:112%}
 .go:active{transform:scale(.98)}
 </style>
@@ -84,7 +83,6 @@ h1{font-size:34px;line-height:1.05;margin:4px 0 18px;font-weight:800;font-stretc
 <div class="row"><label for="tbX">Rest<small>Seconds</small></label><div class="step"><button data-f="tbX" data-d="-5" aria-label="Less rest">−</button><input id="tbX" type="number" inputmode="numeric" min="0" max="600" value="10"><button data-f="tbX" data-d="5" aria-label="More rest">+</button></div></div>
 </div>
 
-<p class="note">10-second countdown before every start. Turn your volume up for voice callouts.</p>
 </main>
 <div class="dock"><button class="go" id="start">Start</button></div>
 

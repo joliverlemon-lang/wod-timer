@@ -1,6 +1,6 @@
 // Saves the app on the phone so it opens with no signal.
 // Bump VERSION whenever you change any file, so phones pick up the update.
-const VERSION = 'wod-v1';
+const VERSION = 'wod-v2';
 const FILES = ['./', 'index.html', 'manifest.json', 'archivo.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
