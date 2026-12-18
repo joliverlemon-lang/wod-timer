@@ -162,11 +162,17 @@ ids.forEach(i=>$(i).addEventListener('input',preview));
 ids.forEach(i=>{$(i).addEventListener('change',()=>{show(i,num(i));preview()});$(i).addEventListener('focus',()=>$(i).select())});
 
 const canSpeak='speechSynthesis' in window;
+// beeps (Web Audio mixes with music on iPhone; muted when the phone is on silent)
+let ac=null;
+function audioOn(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C()}if(ac&&ac.state!=='running')ac.resume()}catch(e){}}
+function beep(f,d,v=.5){if(!ac)return;try{if(ac.state!=='running')ac.resume();const t=ac.currentTime+.01,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*.35,t+.01);g.gain.setValueAtTime(v*.35,t+d-.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const tick3=()=>beep(880,.16),goBeep=()=>beep(1320,.55);
+const sayAfterBeep=t=>setTimeout(()=>say(t),450);
 function say(t){if(!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.1;u.lang='en-GB';speechSynthesis.speak(u)}catch(e){}}
 
 let lock=null,wantLock=false;
 async function getLock(){if(!wantLock)return;try{lock=await navigator.wakeLock.request('screen')}catch(e){$('warn').textContent='Your screen may lock. Set auto-lock to Never while you train.'}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wantLock)getLock()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(wantLock)getLock();if(ac)audioOn()}});
 function dropLock(){wantLock=false;try{lock&&lock.release()}catch(e){}lock=null}
 
 let P,starts,t0,pausedAt=0,pausedTot=0,timer=null,spoken,idx=-1,finished=false,total;
@@ -188,14 +194,14 @@ function tick(){
   if(el<LEAD){
     const rem=LEAD-el;
     $('phase').textContent='Get ready';$('clock').textContent=Math.ceil(rem);$('sub').textContent='';ring($('ringP'),rem/LEAD);
-    [3,2,1].forEach(n=>{if(rem<=n)once('L'+n,()=>say(words[n-1]))});
+    [3,2,1].forEach(n=>{if(rem<=n)once('L'+n,tick3)});
     return;
   }
   const t=el-LEAD;
   if(t>=total)return end();
   let i=idx<0?0:idx;while(i<P.segs.length-1&&t>=starts[i+1])i++;
   const s=P.segs[i],into=t-starts[i],rem=s.d-into;
-  if(i!==idx){idx=i;$('run').className='on '+s.k;once('S'+i,()=>say(startWord(s,i)))}
+  if(i!==idx){idx=i;$('run').className='on '+s.k;once('S'+i,()=>{goBeep();sayAfterBeep(startWord(s,i))})}
   $('phase').textContent=s.k==='rest'?'Rest':mode==='tabata'?'Work':s.up?'Go':s.r?'Round '+s.r:'Go';
   setT($('clock'),s.up?fmt(Math.floor(into)):fmt(Math.ceil(rem)));
   $('sub').textContent=s.r?(mode==='tabata'?'Round '+s.r+' of '+s.n:'of '+s.n):(s.up&&P.cap?'Cap '+fmt(P.cap):'');
@@ -205,7 +211,7 @@ function tick(){
     if(s.d>=180&&rem<=60)once('M'+i,()=>say('One minute left'));
     if(s.d>=120&&into>=s.d/2&&rem>60)once('H'+i,()=>say('Halfway'));
     if(s.d>=30&&rem<=10&&rem>3)once('T'+i,()=>say('Ten seconds'));
-    if(s.d>=6)[3,2,1].forEach(n=>{if(rem<=n)once('C'+i+n,()=>say(words[n-1]))});
+    if(s.d>=4)[3,2,1].forEach(n=>{if(rem<=n)once('C'+i+n,tick3)});
   }else{
     const m=Math.floor(into/60);if(m>0)once('U'+m,()=>say(m===1?'One minute':m+' minutes'));
   }
@@ -223,10 +229,11 @@ function end(final){
   $('run').className='on done';$('phase').textContent=P.segs[0].up?'Your time':'Time';
   setT($('clock'),fmt(t));$('sub').textContent=P.label+' complete';$('elapsed').textContent='';ring($('ringP'),1);
   $('pause').style.display='none';$('finish').style.display='none';
-  say(P.segs[0].up&&final!=null?'Done. '+fmtSpoken(t):'Time');
+  if(final==null)goBeep();
+  (final==null?sayAfterBeep:say)(P.segs[0].up&&final!=null?'Done. '+fmtSpoken(t):'Time');
   dropLock();
 }
-$('start').addEventListener('click',()=>{if(canSpeak)try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}start()});
+$('start').addEventListener('click',()=>{audioOn();beep(440,.05,.0001);if(canSpeak)try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}start()});
 $('pause').addEventListener('click',()=>{
   if(finished)return;
   if(pausedAt){pausedTot+=performance.now()-pausedAt;pausedAt=0;$('pause').textContent='Pause';say('Resume')}
