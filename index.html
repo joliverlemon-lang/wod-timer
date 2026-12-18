@@ -179,7 +179,7 @@ let P,starts,t0,pausedAt=0,pausedTot=0,timer=null,spoken,idx=-1,finished=false,t
 function start(){
   P=plan();starts=[];let a=0;P.segs.forEach(s=>{starts.push(a);a+=s.d});total=a;
   spoken=new Set();idx=-1;finished=false;pausedAt=0;pausedTot=0;
-  say('Starting in ten seconds');
+  beep(880,.3);
   t0=performance.now();
   $('run').className='on';$('pause').textContent='Pause';$('pause').style.display='';$('finish').style.display=P.segs[0].up?'':'none';
   $('label').textContent=P.label;$('elapsed').textContent='';$('warn').textContent=canSpeak?'':'Voice callouts are not supported in this browser.';
