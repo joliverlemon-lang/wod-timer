@@ -27,7 +27,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 <body>
 <style>
 main{max-width:480px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 18px calc(96px + env(safe-area-inset-bottom))}
-h1{font-size:34px;line-height:1.05;margin:4px 0 14px;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px}
+.pill{min-height:40px;padding:0 16px;border-radius:20px;background:var(--well);font-size:15px;font-weight:600}
+#pvText.has-mv{cursor:pointer}#pvText.has-mv b{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--well);border-radius:12px;padding:3px}
 .seg button{min-height:44px;border-radius:9px;font-size:15px;font-weight:600;color:var(--mute);transition:background .2s,color .2s}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -53,7 +56,7 @@ h1{font-size:34px;line-height:1.05;margin:4px 0 14px;font-weight:800;font-stretc
 .go:active{transform:scale(.98)}
 </style>
 <main>
-<h1>Timer</h1>
+<div class="top"><h1>Timer</h1><button class="pill" id="impBtn">Import workout</button></div>
 <div class="seg" role="group" aria-label="Workout type">
 <button data-m="amrap">AMRAP</button><button data-m="fortime">For time</button><button data-m="emom">EMOM</button><button data-m="tabata">Tabata</button>
 </div>
@@ -86,6 +89,30 @@ h1{font-size:34px;line-height:1.05;margin:4px 0 14px;font-weight:800;font-stretc
 
 </main>
 <div class="dock"><button class="go" id="start">Start</button></div>
+<style>
+#imp{position:fixed;inset:0;display:none;align-items:flex-end;background:rgba(0,0,0,.45);z-index:20}
+#imp.on{display:flex}
+#imp .sh{width:100%;max-width:520px;margin:0 auto;background:var(--card);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto}
+#imp h2{font-size:22px;margin:0 0 4px;font-stretch:110%}
+#imp p{margin:0 0 12px;color:var(--mute);font-size:14px}
+#impTxt{width:100%;min-height:170px;font:16px/1.4 Archivo,system-ui,sans-serif;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink);resize:vertical}
+#impTxt:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.acts{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.acts button,.acts label{min-height:48px;padding:0 16px;border-radius:24px;background:var(--well);font-size:16px;font-weight:600;display:inline-flex;align-items:center;cursor:pointer}
+.acts .pri{flex:1;justify-content:center;background:var(--ink);color:var(--bg)}
+#impMsg{min-height:20px;margin-top:10px;font-size:14px;color:var(--mute)}
+#impMsg.err{color:#d2524c}
+</style>
+<div id="imp" role="dialog" aria-modal="true" aria-labelledby="impH">
+<div class="sh">
+<h2 id="impH">Import a workout</h2>
+<p>Paste or type it as it's written, or take a photo of the whiteboard.</p>
+<textarea id="impTxt" placeholder="EMOM 12&#10;Odd: 12 cal row&#10;Even: 10 burpees" autocomplete="off" autocapitalize="sentences"></textarea>
+<div class="acts"><label for="impPic">Photo</label><input id="impPic" type="file" accept="image/*" hidden><button id="impClr">Clear</button><button id="impX">Cancel</button></div>
+<div class="acts"><button class="pri" id="impGo">Build timer</button></div>
+<div id="impMsg" aria-live="polite"></div>
+</div>
+</div>
 
 <style>
 #run{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:calc(24px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));background:#121417;color:#f3f4f6;--c:var(--ready);transition:background .4s}
@@ -103,6 +130,20 @@ h1{font-size:34px;line-height:1.05;margin:4px 0 14px;font-weight:800;font-stretc
 .ctl button{flex:1;min-height:58px;border-radius:29px;background:rgba(255,255,255,.1);font-size:17px;font-weight:600}
 .ctl #pause{background:#f3f4f6;color:#121417}
 #warn{font-size:13px;color:#9aa0a8;text-align:center;margin-top:12px;min-height:18px}
+#run.mv #ring{width:min(86vw,44vh,460px)}#run.lap #ring{width:min(86vw,48vh,460px)}#run.mv.lap #ring{width:min(86vw,38vh,460px)}
+#mv{width:100%;max-width:520px;text-align:center;margin:0 auto auto}
+#mv:empty{display:none}
+.now{font-size:clamp(22px,6.5vw,32px);font-weight:700;font-stretch:108%;line-height:1.15}
+.nxt{color:#9aa0a8;font-size:16px;margin-top:4px}
+.lst{list-style:none;margin:0;padding:0;font-size:18px;line-height:1.45;max-height:20vh;overflow:auto}
+.sum{font-size:22px;font-weight:700;margin-bottom:6px}
+.spl{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:15px;color:#c9ccd1;max-height:18vh;overflow:auto;font-variant-numeric:tabular-nums}
+.spl .f{color:var(--rest)}.spl .s{color:#ff8a7a}
+#lapRow{display:none;gap:12px;width:100%;max-width:520px;margin-bottom:12px}
+#lapRow.on{display:flex}
+#lap{flex:1;min-height:64px;border-radius:20px;background:var(--c);color:#121417;font-size:20px;font-weight:700;font-stretch:108%}
+#lap:active{transform:scale(.98)}
+#unlap{width:76px;border-radius:20px;background:rgba(255,255,255,.1);font-size:15px;font-weight:600}
 </style>
 <div id="run" aria-live="polite">
 <div id="top"><span id="label"></span><span id="elapsed"></span></div>
@@ -110,6 +151,8 @@ h1{font-size:34px;line-height:1.05;margin:4px 0 14px;font-weight:800;font-stretc
 <svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="47" fill="none" stroke-width="2.4"/><circle class="pr" id="ringP" cx="50" cy="50" r="47" fill="none" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg>
 <div><span id="phase"></span><span class="num" id="clock">0:00</span><span id="sub"></span></div>
 </div>
+<div id="mv" aria-live="polite"></div>
+<div id="lapRow"><button id="unlap" aria-label="Undo last round">Undo</button><button id="lap">Round +1</button></div>
 <div class="ctl"><button id="stop">Exit</button><button id="finish">Done</button><button id="pause">Pause</button></div>
 <div id="warn"></div>
 </div>
@@ -129,7 +172,11 @@ const setT=(el,t)=>{el.textContent=t;el.style.fontSize=String(t).length>5?'17cqw
 const ring=(el,p)=>el.setAttribute('stroke-dasharray',(Math.max(0,Math.min(1,p))*100).toFixed(2)+' 100');
 
 try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');if(d.mode)mode=d.mode;ids.forEach(i=>{if(d[i]!=null)show(i,+d[i])})}catch(e){}
-const save=()=>{try{const d={mode};ids.forEach(i=>d[i]=num(i));localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
+const save=()=>{try{const d={mode};ids.forEach(i=>d[i]=num(i));localStorage.setItem(KEY,JSON.stringify(d));localStorage.setItem(KEY+'-mv',JSON.stringify(MV))}catch(e){}};
+let MV=null; // {mode, list, src}
+try{MV=JSON.parse(localStorage.getItem(KEY+'-mv')||'null')}catch(e){}
+const curMv=()=>MV&&MV.mode===mode&&MV.list?MV.list:[];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function plan(){
   if(mode==='amrap'){const d=num('amM')*60+num('amS');return{segs:[{k:'work',d:Math.max(d,10)}],label:'AMRAP'}}
@@ -144,6 +191,8 @@ function preview(){
   setT($('pvTime'),isFinite(tot)?fmt(tot):'0:00');
   $('pvMode').textContent=isFinite(tot)?'total':'counting up';
   $('pvText').textContent=mode==='amrap'?'As many rounds as possible':mode==='fortime'?(p.cap?'Counts up, capped at '+fmt(p.cap):'Counts up with no cap'):mode==='emom'?'Every '+fmt(num('emI'))+' for '+num('emR')+' rounds':num('tbR')+' rounds of '+num('tbW')+'s work and '+num('tbX')+'s rest';
+  const L=curMv(),pv=$('pvText');pv.classList.toggle('has-mv',!!L.length);
+  if(L.length)pv.innerHTML=esc(pv.textContent)+' · <b>'+L.length+' movement'+(L.length>1?'s':'')+'</b>';
   ring($('pvRing'),1);
   save();
 }
@@ -161,6 +210,52 @@ document.querySelectorAll('.step button').forEach(b=>{let t1,t2;
 ids.forEach(i=>$(i).addEventListener('input',preview));
 ids.forEach(i=>{$(i).addEventListener('change',()=>{show(i,num(i));preview()});$(i).addEventListener('focus',()=>$(i).select())});
 
+// ---------- import ----------
+const imp=$('imp'),txt=$('impTxt'),msg=(t,err)=>{$('impMsg').textContent=t||'';$('impMsg').classList.toggle('err',!!err)};
+function openImp(){txt.value=MV&&MV.mode===mode?MV.src||'':'';msg('');imp.classList.add('on');setTimeout(()=>txt.focus(),50)}
+function closeImp(){imp.classList.remove('on')}
+const asText=r=>{const h=r.mode==='amrap'?'AMRAP '+(r.amM||0)+(r.amS?':'+String(r.amS).padStart(2,'0'):''):r.mode==='fortime'?'For time'+(r.ftM?', cap '+r.ftM:''):r.mode==='emom'?((r.emI||60)===60?'EMOM '+(r.emR||''):'Every '+fmt(r.emI)+' x '+(r.emR||'')):r.mode==='tabata'?(r.tbR||8)+' rounds, '+(r.tbW||20)+'s on '+(r.tbX??10)+'s off':'';
+  return [h].concat(r.mv||[]).filter(Boolean).join('\n')};
+function apply(r,src){
+  if(r.mode&&names[r.mode])mode=r.mode;
+  ids.forEach(i=>{if(r[i]!=null&&!isNaN(+r[i]))show(i,+r[i])});
+  const list=(r.mv||[]).map(x=>String(x).trim()).filter(Boolean).slice(0,60);
+  MV=list.length?{mode,list,src}:null;
+  preview();closeImp();
+}
+async function viaApi(body){
+  const r=await fetch('/api/parse',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({error:'Could not read that workout.'}));
+  if(!r.ok||j.error)throw new Error(j.error||'Could not read that workout.');
+  return j;
+}
+$('impGo').addEventListener('click',async()=>{
+  const t=txt.value.trim();
+  if(!t){MV=null;preview();closeImp();return}
+  const r=window.parseWOD?parseWOD(t):null;
+  if(r&&r.mode){apply(r,t);return}
+  if(navigator.onLine){msg('Reading your workout…');try{const j=await viaApi({text:t});if(j.mode||j.mv){apply(j,t);return}}catch(e){}}
+  if(r&&r.mv){apply(r,t);return}
+  msg("Couldn't find a workout in that. Try something like: EMOM 12, odd 12 cal row, even 10 burpees.",true);
+});
+$('impPic').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  if(!navigator.onLine){msg('Reading a photo needs signal. You can type the workout instead.',true);return}
+  msg('Reading your workout…');
+  try{
+    const url=await new Promise((ok,bad)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};im.onerror=()=>bad(new Error('That file is not an image I can read.'));im.src=u});
+    const j=await viaApi({image:url});
+    if(!j.mode&&!j.mv)throw new Error("Couldn't find a workout in that photo.");
+    txt.value=asText(j);msg('Check it looks right, then tap Build timer.');
+  }catch(err){msg(err.message||'Could not read that photo.',true)}
+});
+$('impBtn').addEventListener('click',openImp);
+$('pvText').addEventListener('click',()=>{if(curMv().length)openImp()});
+$('impX').addEventListener('click',closeImp);
+$('impClr').addEventListener('click',()=>{txt.value='';msg('');txt.focus()});
+imp.addEventListener('click',e=>{if(e.target===imp)closeImp()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&imp.classList.contains('on'))closeImp()});
+
 const canSpeak='speechSynthesis' in window;
 // beeps (Web Audio mixes with music on iPhone; muted when the phone is on silent)
 let ac=null;
@@ -175,13 +270,28 @@ async function getLock(){if(!wantLock)return;try{lock=await navigator.wakeLock.r
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(wantLock)getLock();if(ac)audioOn()}});
 function dropLock(){wantLock=false;try{lock&&lock.release()}catch(e){}lock=null}
 
-let P,starts,t0,pausedAt=0,pausedTot=0,timer=null,spoken,idx=-1,finished=false,total;
+let P,starts,t0,pausedAt=0,pausedTot=0,timer=null,spoken,idx=-1,finished=false,total,L=[],laps=[];
+const mvAt=r=>L.length?L[(r-1)%L.length]:'';
+function showMv(s){
+  const m=$('mv');
+  if(!L.length){m.innerHTML='';return}
+  if(mode==='amrap'||mode==='fortime'){m.innerHTML='<ul class="lst">'+L.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';return}
+  if(!s){m.innerHTML='<div class="nxt">First</div><div class="now">'+esc(mvAt(1))+'</div>';return}
+  if(s.k==='rest'){m.innerHTML='<div class="nxt">Next</div><div class="now">'+esc(mvAt(s.r+1))+'</div>';return}
+  const nx=s.r<s.n?mvAt(s.r+1):'';
+  m.innerHTML='<div class="now">'+esc(mvAt(s.r))+'</div>'+(nx?'<div class="nxt">Next: '+esc(nx)+'</div>':'<div class="nxt">Last round</div>');
+}
+const lapLabel=()=>{$('lap').textContent=laps.length?laps.length+' round'+(laps.length>1?'s':'')+' · tap +1':'Round +1';$('unlap').disabled=!laps.length;$('unlap').style.opacity=laps.length?1:.4};
+const wt=()=>(performance.now()-t0-pausedTot)/1000-LEAD;
 function start(){
   P=plan();starts=[];let a=0;P.segs.forEach(s=>{starts.push(a);a+=s.d});total=a;
   spoken=new Set();idx=-1;finished=false;pausedAt=0;pausedTot=0;
   beep(880,.3);
   t0=performance.now();
-  $('run').className='on';$('pause').textContent='Pause';$('pause').style.display='';$('finish').style.display=P.segs[0].up?'':'none';
+  L=curMv();laps=[];const hasLap=P.segs.length===1;
+  $('lapRow').classList.toggle('on',hasLap);lapLabel();
+  $('run').className='on'+(L.length?' mv':'')+(hasLap?' lap':'');showMv(null);
+  $('pause').textContent='Pause';$('pause').style.display='';$('finish').style.display=P.segs[0].up?'':'none';
   $('label').textContent=P.label;$('elapsed').textContent='';$('warn').textContent=canSpeak?'':'Voice callouts are not supported in this browser.';
   wantLock=true;getLock();
   clearInterval(timer);timer=setInterval(tick,100);tick();
@@ -201,10 +311,10 @@ function tick(){
   if(t>=total)return end();
   let i=idx<0?0:idx;while(i<P.segs.length-1&&t>=starts[i+1])i++;
   const s=P.segs[i],into=t-starts[i],rem=s.d-into;
-  if(i!==idx){idx=i;$('run').className='on '+s.k;once('S'+i,()=>{goBeep();sayAfterBeep(startWord(s,i))})}
-  $('phase').textContent=s.k==='rest'?'Rest':mode==='tabata'?'Work':s.up?'Go':s.r?'Round '+s.r:'Go';
+  if(i!==idx){idx=i;$('run').className='on '+s.k+(L.length?' mv':'')+($('lapRow').classList.contains('on')?' lap':'');showMv(s.r?s:null);once('S'+i,()=>{goBeep();sayAfterBeep(startWord(s,i))})}
+  $('phase').textContent=s.k==='rest'?'Rest':mode==='tabata'?'Work':s.r?'Round '+s.r:laps.length?'Round '+(laps.length+1):'Go';
   setT($('clock'),s.up?fmt(Math.floor(into)):fmt(Math.ceil(rem)));
-  $('sub').textContent=s.r?(mode==='tabata'?'Round '+s.r+' of '+s.n:'of '+s.n):(s.up&&P.cap?'Cap '+fmt(P.cap):'');
+  $('sub').textContent=s.r?(mode==='tabata'?'Round '+s.r+' of '+s.n:'of '+s.n):laps.length?'Last round '+fmt(laps[laps.length-1]-(laps[laps.length-2]||0)):(s.up&&P.cap?'Cap '+fmt(P.cap):'');
   $('elapsed').textContent=isFinite(total)?fmt(Math.floor(t))+' / '+fmt(total):'';
   ring($('ringP'),isFinite(s.d)?(s.up?into/s.d:rem/s.d):(into%60)/60);
   if(isFinite(s.d)){
@@ -218,6 +328,7 @@ function tick(){
 }
 function startWord(s,i){
   if(s.k==='rest')return'Rest';
+  if(s.r&&L.length>1){const m=mvAt(s.r);return(s.r===s.n&&i>0?'Last round. ':'')+(/^rest$/i.test(m)?'Rest':m)}
   if(i===0)return mode==='tabata'?'Work':'';
   if(s.r&&s.r===s.n)return'Last round';
   return mode==='tabata'?'Work':'Round '+s.r;
@@ -228,7 +339,11 @@ function end(final){
   const t=final!=null?final:total;
   $('run').className='on done';$('phase').textContent=P.segs[0].up?'Your time':'Time';
   setT($('clock'),fmt(t));$('sub').textContent=P.label+' complete';$('elapsed').textContent='';ring($('ringP'),1);
-  $('pause').style.display='none';$('finish').style.display='none';
+  $('pause').style.display='none';$('finish').style.display='none';$('lapRow').classList.remove('on');
+  if(P.segs[0].up&&laps.length&&t-laps[laps.length-1]>1)laps.push(t);
+  if(laps.length){const d=laps.map((x,k)=>x-(laps[k-1]||0)),mx=Math.max(...d),mn=Math.min(...d);
+    $('mv').innerHTML='<div class="sum">'+laps.length+' round'+(laps.length>1?'s':'')+(P.segs[0].up?'':' +')+'</div><div class="spl">'+d.map((x,k)=>'<span class="'+(d.length>2&&x===mn?'f':d.length>2&&x===mx?'s':'')+'">R'+(k+1)+' '+fmt(x)+'</span>').join('')+'</div>';}
+  else showMv(null),L.length&&($('mv').innerHTML=mode==='amrap'||mode==='fortime'?$('mv').innerHTML:'');
   if(final==null)goBeep();
   (final==null?sayAfterBeep:say)(P.segs[0].up&&final!=null?'Done. '+fmtSpoken(t):'Time');
   dropLock();
@@ -239,11 +354,14 @@ $('pause').addEventListener('click',()=>{
   if(pausedAt){pausedTot+=performance.now()-pausedAt;pausedAt=0;$('pause').textContent='Pause';say('Resume')}
   else{pausedAt=performance.now();$('pause').textContent='Resume';if(canSpeak)speechSynthesis.cancel();$('phase').textContent='Paused'}
 });
+$('lap').addEventListener('click',()=>{if(finished||pausedAt)return;const t=wt();if(t<=0)return;if(laps.length&&t-laps[laps.length-1]<2)return;laps.push(t);lapLabel();beep(1000,.06);try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}tick()});
+$('unlap').addEventListener('click',()=>{if(finished||!laps.length)return;laps.pop();lapLabel();tick()});
 $('finish').addEventListener('click',()=>{const el=(performance.now()-t0-pausedTot)/1000-LEAD;if(el>0&&!pausedAt)end(el)});
 $('stop').addEventListener('click',()=>{clearInterval(timer);finished=true;if(canSpeak)speechSynthesis.cancel();dropLock();$('run').className=''});
 preview();
 }
 </script>
+<script src="parse.js"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
 </body>
 </html>
